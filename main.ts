@@ -12,6 +12,13 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
+// Twin Peeks entrypoint: hands the four-scene spot-the-difference game in game/ plus its
+// screenshots to the grader and writes the dossier the judge reads.
+const ENTRY_NAME = 'Twin Peeks — Spot the Difference';
+const SCENE_COUNT = 4;
+const DIFFERENCES_PER_SCENE = 8;
+console.log(`${ENTRY_NAME}: ${SCENE_COUNT} scenes, ${DIFFERENCES_PER_SCENE} differences each`);
+
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
