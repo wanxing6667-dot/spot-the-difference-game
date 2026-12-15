@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Peeks — Spot the Difference</title>
+<style>
+  :root {
+    --ink: #f4f1ff; --muted: #b9b3d9; --card: rgba(255,255,255,.08);
+    --line: rgba(255,255,255,.16); --accent: #ffd94d; --pink: #f78fb0; --teal: #2ee6c8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 520px at 12% -10%, rgba(247,143,176,.34), transparent 60%),
+      radial-gradient(900px 560px at 92% -6%, rgba(46,230,200,.26), transparent 60%),
+      linear-gradient(160deg, #191436 0%, #241b52 52%, #123a5e 100%);
+    min-height: 100vh; padding: 14px 18px 18px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo .eyes { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,.4)); }
+  h1 { margin: 0; font-size: 32px; letter-spacing: .4px; }
+  h1 .peek { color: var(--accent); }
+  .tagline { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  nav.levels { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  nav.levels button, .btn {
+    font: inherit; cursor: pointer; color: var(--ink);
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 15px; font-weight: 650; transition: transform .12s, background .12s, border-color .12s;
+  }
+  nav.levels button:hover, .btn:hover { transform: translateY(-1px); background: rgba(255,255,255,.15); }
+  nav.levels button.active { background: var(--accent); color: #3a2a00; border-color: var(--accent); }
+  nav.levels button .done { color: #1e9e6a; }
+  nav.levels button.active .done { color: #14663f; }
+  .hud {
+    margin-top: 12px; display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap;
+  }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 7px 16px 9px; min-width: 108px; backdrop-filter: blur(6px);
+  }
+  .stat .label { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stat .value { font-size: 27px; font-weight: 800; line-height: 1.12; font-variant-numeric: tabular-nums; }
+  .stat.remaining { background: linear-gradient(135deg, rgba(255,217,77,.28), rgba(247,143,176,.24)); border-color: rgba(255,217,77,.55); }
+  .stat.remaining .value { color: var(--accent); }
+  .stat .value.low { color: #ff8f8f; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .pips { display: flex; gap: 5px; align-items: center; margin-top: 7px; }
+  .pip { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.5); }
+  .pip.found { background: var(--teal); border-color: var(--teal); box-shadow: 0 0 9px rgba(46,230,200,.8); }
+  .actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn.primary { background: var(--pink); border-color: var(--pink); color: #47142a; }
+  .btn:disabled { opacity: .45; cursor: default; transform: none; }
+  .timerbar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.14); margin-top: 10px; overflow: hidden; }
+  .timerbar > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--teal), var(--accent), var(--pink)); transition: width .3s linear; }
+  .scene-title { display: flex; align-items: baseline; gap: 12px; margin: 12px 2px 8px; flex-wrap: wrap; }
+  .scene-title h2 { margin: 0; font-size: 23px; }
+  .scene-title p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .scene-title .message { margin-left: auto; font-weight: 750; color: var(--accent); min-height: 20px; font-size: 15.5px; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; position: relative; }
+  figure.panel { margin: 0; position: relative; }
+  figure.panel canvas {
+    width: 100%; height: auto; display: block; border-radius: 18px; cursor: crosshair;
+    border: 3px solid rgba(255,255,255,.28); box-shadow: 0 18px 44px rgba(0,0,0,.45);
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  figure.panel.shake canvas { animation: shake .34s; }
+  @keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 90% { transform: translateX(3px); } }
+  figcaption {
+    position: absolute; top: 12px; left: 12px; padding: 5px 13px; border-radius: 999px;
+    background: rgba(16,12,42,.72); font-weight: 800; letter-spacing: 1.4px; font-size: 12.5px;
+    border: 1px solid rgba(255,255,255,.3); pointer-events: none;
+  }
+  figcaption.changed { color: var(--accent); }
+  .overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(14,10,38,.55); border-radius: 18px; z-index: 5; padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    text-align: center; background: linear-gradient(165deg, #322664, #1d2a5e);
+    border: 1px solid rgba(255,255,255,.3); border-radius: 24px; padding: 30px 44px;
+    box-shadow: 0 26px 60px rgba(0,0,0,.55); max-width: 520px;
+  }
+  .card .stars { font-size: 46px; letter-spacing: 8px; color: var(--accent); text-shadow: 0 4px 18px rgba(255,217,77,.55); }
+  .card .stars .off { color: rgba(255,255,255,.25); text-shadow: none; }
+  .card h2 { margin: 8px 0 6px; font-size: 34px; }
+  .card p { margin: 5px 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
+  .card .big { font-size: 21px; color: var(--ink); font-weight: 800; }
+  .card .row { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  footer { margin-top: 12px; color: var(--muted); font-size: 13.5px; display: flex; gap: 18px; flex-wrap: wrap; }
+  footer b { color: var(--ink); }
+  kbd {
+    background: rgba(255,255,255,.14); border: 1px solid var(--line); border-bottom-width: 3px;
+    border-radius: 6px; padding: 0 7px; font-family: inherit; font-weight: 700; color: var(--ink);
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 760px) {
+    body { padding: 10px; }
+    h1 { font-size: 25px; }
+    .panels { grid-template-columns: 1fr; }
+    .stat { min-width: 84px; padding: 6px 12px 8px; }
+    .stat .value { font-size: 21px; }
+    .actions { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <span class="eyes" aria-hidden="true">👀</span>
+      <div>
+        <h1>Twin <span class="peek">Peeks</span></h1>
+        <p class="tagline">Spot the difference — two pictures, eight sneaky changes.</p>
+      </div>
+    </div>
+    <nav class="levels" id="levels" aria-label="Choose a scene"></nav>
+  </header>
+
+  <section class="hud" aria-label="Game status">
+    <div class="stat remaining">
+      <div class="label">Still to find</div>
+      <div class="value"><span id="remaining">8</span> <span style="font-size:16px;color:var(--muted)">/ <span id="total">8</span></span></div>
+    </div>
+    <div class="stat">
+      <div class="label">Time left</div>
+      <div class="value" id="timer">3:30</div>
+    </div>
+    <div class="stat">
+      <div class="label">Score</div>
+      <div class="value" id="score">0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Streak · Mistakes</div>
+      <div class="value"><span id="streak">×0</span> <span style="font-size:16px;color:var(--muted)">· <span id="mistakes">0</span></span></div>
+    </div>
+    <div class="stat">
+      <div class="label">Found</div>
+      <div class="pips" id="pips"></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="hintBtn" type="button">💡 Hint (<span id="hints">3</span>)</button>
+      <button class="btn" id="pauseBtn" type="button">⏸ Pause</button>
+      <button class="btn" id="restartBtn" type="button">↻ Restart</button>
+      <button class="btn" id="soundBtn" type="button" aria-label="Toggle sound">🔊</button>
+    </div>
+  </section>
+  <div class="timerbar" aria-hidden="true"><div id="timerFill" style="width:100%"></div></div>
+
+  <div class="scene-title">
+    <h2 id="sceneName">Harbor at Dusk</h2>
+    <p id="sceneSub"></p>
+    <p class="message" id="message" role="status"></p>
+  </div>
+
+  <main class="panels" id="panels">
+    <figure class="panel" id="panelLeft">
+      <canvas id="canvasLeft" width="800" height="600" aria-label="Original picture. Click a difference."></canvas>
+      <figcaption>ORIGINAL</figcaption>
+    </figure>
+    <figure class="panel" id="panelRight">
+      <canvas id="canvasRight" width="800" height="600" aria-label="Changed picture. Click a difference."></canvas>
+      <figcaption class="changed">CHANGED</figcaption>
+    </figure>
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="stars" id="cardStars"></div>
+        <h2 id="cardTitle"></h2>
+        <p class="big" id="cardBig"></p>
+        <p id="cardText"></p>
+        <div class="row">
+          <button class="btn primary" id="cardPrimary" type="button"></button>
+          <button class="btn" id="cardSecondary" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span><b>How to play:</b> click or tap a difference on either picture.</span>
+    <span>Wrong clicks cost <b>5 seconds</b>. Hints cost <b>75 points</b>.</span>
+    <span><kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>1</kbd>–<kbd>4</kbd> scenes</span>
+  </footer>
+  <p class="sr" id="status" role="status" aria-live="polite"></p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
